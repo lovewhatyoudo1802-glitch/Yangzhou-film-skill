@@ -26,9 +26,44 @@ python scripts/preview.py render ../review
 
 若只有 `uv`，可用 `uv run --no-project --python 3.12 --with-requirements requirements.txt scripts/preview.py render ../review`。需要節拍分析、造物或完整製程時改用 `requirements-studio.txt`。本次實機驗證為 Windows，其他系統的字型、OpenGL 和 Cycles 後端需另測。
 
-可先執行 `python scripts/selftest.py` 檢查時間表和素材清單。加上 `--render` 可實際跑兩版審片，並測試換片、音樂、時間錯位與素材不足。若 FFmpeg 無法寫入系統暫存區，加上 `--scratch` 並指定既有的可寫目錄。
+可先執行 `python scripts/selftest.py` 檢查時間表和素材清單。加上 `--render` 可實際跑雙配樂示意片、無聲分鏡卡和單軌試剪，並測試換片、時間錯位與素材不足。若 FFmpeg 無法寫入系統暫存區，加上 `--scratch` 並指定既有的可寫目錄。
 
-## 不帶素材先看一遍
+## 從空白開始
+
+只有構思或審片時，直接用[創作底稿](worksheet.md)即可。以下命令從一個全新的題材試長短。先完成上面的環境安裝。第二次輸出請換一個新路徑。
+
+```sh
+python scripts/preview.py init ../my-film --blank
+python scripts/preview.py check ../my-film
+python scripts/preview.py render ../first-cut --project ../my-film --width 960
+```
+
+取得 `worksheet.md`、`timeline.json` 和空的 `media/`。不帶入揚州的畫面、詩、樂譜或地名。初始三張卡共六秒，分別為 50、30、70 格，方便試[修燈練習](workshop.md)。可以增刪、換序、重定長度。上方數字是首格、下一鏡首格和本鏡格數，底線表示這一鏡已用去的時間。
+
+- **先寫動作。** 把 `label` 改成短句。指定 `--font` 和本機支援相應文字的字型才會顯示中文。無字型時，非 ASCII 標籤會以 `id` 代替。想分行可在 JSON 字串裡寫 `\n`。請將時間表存成 UTF-8。
+- **換入素材。** 把檔案放進 `media/`。刪去對應鏡頭的 `"card": true`，換成 `"file": "media/hand.mp4"` 等欄位。未拍的鏡頭可繼續用卡。影片只取畫面。圖片的焦點、縮放與片段入點見下節。
+- **自己定時。** 修改 `fps`、`frames` 和每鏡的 `start`、`end`。首鏡從 0 開始，尾端不含在內。相鄰兩鏡連續，最後的 `end` 等於 `frames`。`internal` 可記鏡內落點，程式檢查格數，不會替素材自動做動作或加聲音。
+- **選擇聲音。** `"audio": null` 給出沒有音軌的 `silent.mp4`。把這一行改成 `"audio": "media/room.wav"`，就會用一份完整的自備聲軌輸出 `mix.mp4`。也可提供下節的 B、C 兩個檔案。各模式均寫 `edit.csv`。保留 `audio` 欄位，刪除整個欄位會改走讀取兩份樂譜的舊流程。
+
+例如把六秒版的第一鏡換成一段手部影片，中間用字卡試時間，末鏡給一張已拍的書頁。以下需要準備兩份同名素材，執行時替換整份 `timeline.json`。
+
+```json
+{
+  "fps": 25,
+  "sample_rate": 48000,
+  "frames": 150,
+  "audio": null,
+  "shots": [
+    {"id":"off","start":0,"end":50,"file":"media/hand.mp4","in_seconds":0.2},
+    {"id":"release","start":50,"end":80,"card":true,"label":"再度鬆手"},
+    {"id":"read","start":80,"end":150,"file":"media/book.jpg","zoom":[1,1]}
+  ]
+}
+```
+
+卡片和照片適合先定時間。要判斷鬆手後的等待或翻頁的重量，最後仍須換入真能看見動作的素材。比較聲音時，鎖住這份畫面，只改 `audio`，渲染到另一個輸出目錄。單條或雙條自備聲軌都需是純音訊，解碼成 48 kHz 後每聲道剛好 `frames × 48000 ÷ fps` 個取樣，這裡為 288,000。不自動循環、補靜音或截掉尾音。
+
+## 試跑《一水間》
 
 ```sh
 python scripts/preview.py render ../review-01 --width 960
@@ -37,7 +72,9 @@ python scripts/preview.py render ../review-02 --font "../fonts/書法.ttf" --mus
 
 預設輸出 `B.mp4`、`C.mp4`、`edit.csv`。兩個 MP4 共用 H.264 畫面。第一條命令讀取本案樂譜，以程式繪圖和合成音色檢查動作、留白和節拍。第二條讀取本機的字型與兩首純配樂，沒有擬音。未供字型時只畫節奏標記與羅馬字標籤。審片可選 320 至 3840 之間可被 32 整除的寬度，預設 640，比例 16∶9。程式繪製的分鏡不可當作實景或原片重製。
 
-## 換一座城市
+## 從揚州定稿改編
+
+只有打算沿用本片節奏時才用以下不帶 `--blank` 的初始化。它會複製 51 鏡和 B、C 樂譜。
 
 ```sh
 python scripts/preview.py init ../river
@@ -55,7 +92,7 @@ python scripts/preview.py render ../river-review --project ../river --width 1280
 ```
 
 - 每鏡的 `start` 包含首格，`end` 不含末端。從零連續，最後的 `end` 需等於 `frames`。每鏡有唯一 ASCII 代號。靜圖支援 PNG、JPEG、WebP，依 `focus` 與兩端的 `zoom` 取景。影片支援 MP4、MOV、MKV，從 `in_seconds` 起算，按輸出幀率置中裁切，只取畫面。素材太短會中止。
-- 沒有 `file` 的鏡頭用同名示意畫。也可指定 `"art":"rail"` 等已存在的代號。這些動作按原鏡相位重定時。自訂主題應替換片頭、片尾文字和在地圖像。圖錄、邊款與章名是原案的編輯資料，審片程式不會自動把所有文字壓入畫面。
+- 沒有 `file` 的鏡頭用同名示意畫。也可指定 `"art":"rail"` 等已存在的代號。這些動作按原鏡相位重定時。片頭、片尾等示意畫在 `scripts/motif.py` 內含本片專用文字，單改 `label` 無法全部替換。新作品請改用自己的畫面或分鏡卡。圖錄、邊款與章名是原案的編輯資料，審片程式不會自動把所有文字壓入畫面。
 - `poem` 記七字節點，`internal` 記重要鏡內動作。重新編曲時讓音符對準這些節點。改變整體片長時同步重寫 `frames`、`chapters`、`poem`、`internal`、地方圖錄與音樂，移除不再需要的條目。時基可用能整除 48,000 的正整數 fps，原案為 25。
 - 每份 CSV 以 `on_frame` 表示預定拍點，`start` 是含演奏修正的入音格，可為小數。`duration_f` 以格計，`note` 用 MIDI 音號，`touch` 保留演奏權重，`slide` 以半音計。原取樣的起音提前量 `pickup_sec` 已反映於演奏資料，示意音源不再扣一次。支援音色見 `scripts/timbres.py` 的 `VOICES`。
 - 若有自己的配樂，可在 JSON 根層增加 `"audio":{"B":"media/first.wav","C":"media/second.flac"}`，兩曲轉成 48 kHz 後都必須與畫面等長。命令列的 `--music` 會優先套用本片原聲。用有擬音的音軌時請在交付說明中標示。
@@ -101,6 +138,7 @@ python scripts/beats.py "../成片_4K" --report ../attacks.csv
 
 | 現象 | 處理方式 |
 |---|---|
+| FFmpeg 報 Permission denied 或 Broken pipe | 先讀編碼器最早的錯誤。若它無法建立檔案，改用可寫的新輸出路徑。自測可另給 `--scratch` 指向已有的可寫目錄 |
 | 找不到 FFmpeg | 將可執行檔所在的 bin 目錄加入當前工作階段 PATH，並檢查 `ffmpeg -encoders` |
 | 中文方框或印章不對 | 供應涵蓋正體、異體字的本機字型。查看字形實際邊框與重心 |
 | 兩版切換像跳了一拍 | 比視訊封包、首個 PTS、AAC 預捲及實際取樣數。使用同一條無聲畫面封裝 |

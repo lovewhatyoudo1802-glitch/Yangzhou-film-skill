@@ -1,37 +1,54 @@
-# Yangzhou-film-skill
+# 從題材到鏡頭
 
-## 一水間 · 揚州
+**一套從構思、試剪到審片的短片創作方法。** 以揚州《一水間》為例，保留創意怎樣形成、哪一步曾經走過頭、看過之後為甚麼改，以及下一部作品可以怎樣重新判斷。
 
-一條書縫怎樣變成運河？從門縫、竹節、琴弦到古書版心，鏡頭沿著同一段留白前進。墨線移開，兩側是岸。畫舫過去，尾浪又收回《尚書》的行間。
+一個反字刻在木頭上，觀眾會等它正過來。印出「州」，字義裡有了水。船從書裡開出去，尾浪收回紙上，這才讀到「淮海惟揚州」。
 
-本倉庫收錄可安裝的 **[$canal-film](skills/canal-film/SKILL.md)**，包括本片定稿的分鏡、B《撥水》與 C《追月》逐音樂譜、Blender 建模與攝影機、GLSL 合成、封裝、校驗和放映頁模板。
+這幾秒裡曾經想多放一本書。後來刪去一部很有分量的著作，才讓第一個字有時間變成一條河。換一個題材，也可以問同一個問題。**哪一鏡已經向觀眾許諾了下一件事，卻遲遲沒讓它發生？**
 
-| 想做的事 | 閱讀或執行 |
+## 開始自己的作品
+
+| 目前在做甚麼 | 從哪裡開始 |
 |---|---|
-| 看創意如何從審片意見變成鏡頭與音樂 | [導演與聲音手冊](skills/canal-film/references/direction.md) |
-| 沒有任何素材，先生成兩版示意片 | [免素材試跑與換片方法](skills/canal-film/references/running.md) |
-| 修改漆扇、古琴、畫舫、繡針的三維場景 | [Blender 造物與 4K 製程](skills/canal-film/references/studio.md) |
-| 用本機五個檔案拆裝、核驗或重建放映頁 | [五檔還原](skills/canal-film/references/running.md#五檔還原) |
-| 查原葉、圖像、音色與擬音 | [素材出處及版本界線](skills/canal-film/references/sources.md) |
+| 喜歡一支參考片，還沒有自己的構思 | [創作方法與 skill 入口](skills/canal-film/SKILL.md) |
+| 想知道創意怎樣經過一輪輪試錯才成立 | [《一水間》的九段取捨](skills/canal-film/references/decisions.md) |
+| 有了素材，想試不同的剪法 | [同一批蘇州素材、修一盞燈、用聲音拍回家](skills/canal-film/references/workshop.md) |
+| 粗剪讓人覺得假、慢、重音沒力、收得太急 | [從感受到對照試驗](skills/canal-film/references/review.md) |
+| 準備記錄自己的取捨 | [可複製的創作底稿](skills/canal-film/references/worksheet.md) |
 
-### 安裝
+只看方法可以直接讀。想在 Codex 裡使用，或用自己的素材估算時長，再往下走。
+
+## 安裝
 
 下載或複製此私有倉庫後，把整個 `skills/canal-film` 目錄複製到 `$CODEX_HOME/skills/`。沒有設定 `CODEX_HOME` 時使用 `~/.codex/skills/`。保留 `assets`、`references`、`scripts` 和 `agents`。若已存在同名 skill，先比較兩份內容。新會話中可這樣使用。
 
-> 請用 $canal-film，讓我的城市以一條街巷的留白貫穿全片。先做同一畫面兩個配樂的審片，讓每一次場景變化都有形狀或語義上的來由。
+> 請用 $canal-film，幫我把一間即將打烊的店拍成短片。我想讓人感覺它開了很久，手裡只有今天的影像。試兩個不同的方向，選一個寫出最難成立的那幾秒，說明怎樣判斷有沒有效。
 
-### 直接試跑
+> 請用 $canal-film 看這段粗剪。最後已經很美，但我在倒數六秒時就以為它要結束了。先保住我喜歡的地方，找出這個感覺從哪裡來，再決定該短收還是繼續。
 
-也可不安裝 skill，在倉庫根目錄用 Python 3.12 和 FFmpeg 試跑。以下命令假設已啟用獨立 Python 環境，並能在 PATH 找到 `ffmpeg` 和 `ffprobe`。
+## 在自己的電腦試剪
+
+以下從倉庫根目錄開始。使用獨立的 Python 3.12 環境及 PATH 中的 FFmpeg、ffprobe。[完整用法與錯誤排查](skills/canal-film/references/running.md)含 Windows、macOS 和 Linux 的命令。
 
 ```sh
 cd skills/canal-film
 python -m pip install -r requirements.txt
-python scripts/selftest.py --render
-python scripts/preview.py render ../../../canal-review --width 960
+python scripts/preview.py init ../../../my-film --blank
+python scripts/preview.py render ../../../first-cut --project ../../../my-film --width 960
 ```
 
-輸出為 `B.mp4`、`C.mp4` 與 `edit.csv`。兩版共用畫面，使用原先的演奏事件及合成示意音色。中文題字可用 `--font` 指定本機字型。
+新專案帶一份創作底稿和三張可增刪的分鏡卡。先用 `silent.mp4` 看時間，再換成自己的圖像與聲音。指定 `--font` 加本機中文字型即可顯示中文卡面。試剪卡只用來判斷長短。
+
+## 揚州《一水間》案例庫
+
+| 想再深入一步 | 查閱或執行 |
+|---|---|
+| 逐格對照六章、鏡內動作、聲音、邊款與圖錄 | [定稿對照](skills/canal-film/references/direction.md) |
+| 聽 B《撥水》和 C《追月》在同一畫面上的差別 | 在 skill 目錄執行 `python scripts/preview.py render ../../../canal-review --width 960`。輸出 `B.mp4`、`C.mp4` 及 `edit.csv`，使用程式繪圖及合成示意音色 |
+| 實測新作和案例的試剪流程 | `python scripts/selftest.py --render` |
+| 研究漆扇、古琴、畫舫、繡針、攝影機與合成 | [Blender 造物與 4K 製程](skills/canal-film/references/studio.md) |
+| 核驗、拆裝定稿或重建放映頁 | [五檔還原](skills/canal-film/references/running.md#五檔還原) |
+| 查原葉、圖像、音色與擬音 | [素材出處及版本界線](skills/canal-film/references/sources.md) |
 
 ### 復現界線
 

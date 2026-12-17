@@ -52,6 +52,7 @@ def static():
     need(
         N == 1020
         and len(PLAN["shots"]) == 51
+        and len(PLAN["internal"]) == 21
         and len(PLAN["gallery"]) == 35
         and len(PLAN["legends"]) == 13,
         "shot counts",
@@ -68,11 +69,15 @@ def static():
             first, last = map(int, record[2:4])
             need((first, last + 1) == (shot["start"], shot["end"]), record)
             need(int(record[6]) == first * HOP and int(record[7]) == (last + 1 - first) * HOP, record)
+    # These are authored coincidences of this study, not requirements for new projects.
+    targets = {s["start"] for s in PLAN["shots"][1:]}
+    targets.update(PLAN["poem"] + PLAN["internal"] + [941, 952, 963])
     for tag, count in {"B": 523, "C": 609}.items():
         with (CASE / f"{tag}.csv").open(encoding="utf8") as src:
             rows = list(csv.DictReader(src))
         need(len(rows) == count and all(0 <= float(r["on_frame"]) < N for r in rows), tag)
-        need(set(PLAN["poem"]).issubset({float(r["on_frame"]) for r in rows}), tag + " poem")
+        missing = targets.difference(float(r["on_frame"]) for r in rows)
+        need(not missing, f"{tag} missing score cues at {sorted(missing)}")
     need(len(KNOWN["files"]) == 5, "delivery manifest")
     print("OK · clock / shots / scores / local links / asset manifest", flush=True)
 
@@ -139,6 +144,57 @@ def exercise(tmp):
     plan["shots"][1]["file"] = "../完整/B.mp4"
     write()
     invoke("preview.py", "check", work, fail="Expect a file under")
+    # A blank project must remain usable without either Yangzhou score, motif or an audio track.
+    fresh = tmp / "新題材"
+    invoke("preview.py", "init", fresh, "--blank")
+    need({q.name for q in fresh.iterdir()} == {"media", "timeline.json", "worksheet.md"}, "starter")
+    need((fresh / "worksheet.md").read_bytes() == (SKILL / "references/worksheet.md").read_bytes(), "sheet")
+    source = fresh / "timeline.json"
+    cards = json.loads(source.read_text("utf8"))
+    need(cards["audio"] is None and all(r.get("card") for r in cards["shots"]), "no case footage")
+    invoke("preview.py", "check", fresh)
+    silent = tmp / "無聲"
+    invoke("preview.py", "render", silent, "--project", fresh, "--width", 320)
+    (stream,) = info(silent / "silent.mp4")["streams"]
+    need(stream["codec_type"] == "video" and int(stream["nb_frames"]) == cards["frames"], "silent")
+    need(len(list(silent.glob("*.mp4"))) == 1, "unexpected variants")
+    with (silent / "edit.csv").open(encoding="utf-8-sig") as file:
+        need(all(r["media"] == "card" for r in csv.DictReader(file)), "card log")
+    # Retiming and a single audio-only source. The picture must survive the audio change unaltered.
+    cards.update(fps=24, frames=24, shots=[
+        dict(id="dawn", start=0, end=9, card=True, label="First light"),
+        dict(id="read", start=9, end=24, file="media/巷子.png"),
+    ])
+    shutil.copyfile(local / "巷子.png", fresh / "media/巷子.png")
+    shutil.copyfile(local / "B.wav", fresh / "media/環境.wav")
+
+    def save():
+        source.write_text(json.dumps(cards, ensure_ascii=False), encoding="utf8")
+
+    save()
+    mute = tmp / "空間"
+    invoke("preview.py", "render", mute, "--project", fresh, "--width", 320)
+    cards["audio"] = "media/環境.wav"
+    save()
+    mix = tmp / "單軌"
+    invoke("preview.py", "render", mix, "--project", fresh, "--width", 320)
+    video, audio = info(mix / "mix.mp4")["streams"]
+    need(int(video["nb_frames"]) == 24 and int(audio["duration_ts"]) == 48000, "mix duration")
+    need(digest(mute / "silent.mp4") == digest(mix / "mix.mp4"), "replacing sound altered picture")
+    need(len(list(mix.glob("*.mp4"))) == 1, "unexpected audio variants")
+    ff("-i", mix / "mix.mp4", "-map", "0", "-f", "null", "-")
+    cards["shots"][0]["file"] = "media/巷子.png"
+    save()
+    invoke("preview.py", "check", fresh, fail="choose card or media")
+    del cards["shots"][0]["file"]
+    cards["audio"] = "../完整/B.mp4"
+    save()
+    invoke("preview.py", "check", fresh, fail="Expect a file under")
+    cards["audio"] = "media/環境.wav"
+    cards["frames"] = cards["shots"][-1]["end"] = 23
+    save()
+    invoke("preview.py", "render", tmp / "錯長", "--project", fresh, "--width", 320, fail="46000 samples")
+    print("OK · blank worksheet / silent cards / one track / unchanged picture / mismatched media")
     invoke("production.py", "init", tmp / "studio")
     invoke("production.py", "check", tmp / "studio", "--groups", "sound", fail="缺少")
     print(
@@ -149,7 +205,7 @@ def exercise(tmp):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--render", action="store_true", help="Exercise both scores and the media replacement path"
+        "--render", action="store_true", help="Exercise blank, silent, single-track and two-score edits with local media"
     )
     parser.add_argument("--scratch", type=Path, help="Existing temporary parent writable by FFmpeg")
     args = parser.parse_args()

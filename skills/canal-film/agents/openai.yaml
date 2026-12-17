@@ -1,4 +1,4 @@
 interface:
-  display_name: "一水間 · 城市短片製作"
-  short_description: "以版心與運河串起鏡頭，編排雙配樂，從審片到 4K 交付與驗證"
-  default_prompt: "請用 $canal-film 規劃一支城市短片，以單一意象連接畫面，先做兩版配樂共用畫面的審片。"
+  display_name: "從題材到鏡頭 · 短片創作與審片"
+  short_description: "從參考與素材找到自己的構思，把審片感受轉成可比較的鏡頭和聲音試驗"
+  default_prompt: "請用 $canal-film 從我的題材和素材找出兩種不同的拍法，選一種寫成可試剪的聲畫段落，說明要怎樣判斷這次取捨。"

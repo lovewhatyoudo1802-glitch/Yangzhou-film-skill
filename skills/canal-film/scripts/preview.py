@@ -1,26 +1,47 @@
-"""Make a portable A/B animatic. The shipped plan is executable without the private production inputs."""
+"""Time a new film with simple cards, local media and optional audio, or replay the Yangzhou study."""
 
 import argparse
 import csv
+import json
 import re
 import shutil
 import subprocess as sp
 import tempfile
 from pathlib import Path
 
-from motif import ease, motif
-from PIL import Image, ImageOps
+from motif import ease, font as get_font, motif
+from PIL import Image, ImageDraw, ImageOps
 from release import CASE, FF, MUSIC, digest, ff, info, load, need
 from timbres import music_file, synth
 
 MOTION = {s["id"]: s for s in load(CASE / "timeline.json")["shots"]}
 
 
-def init(folder):
+def init(folder, blank=False):
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "media").mkdir()
-    for name in ("timeline.json", "B.csv", "C.csv"):
-        shutil.copyfile(CASE / name, folder / name)
+    if blank:
+        # Replace every cue freely. Explicit null avoids silently borrowing the case scores.
+        plan = dict(
+            fps=25,
+            sample_rate=48000,
+            frames=150,
+            audio=None,
+            internal=[],
+            shots=[
+                dict(id="before", label="起初", card=True, start=0, end=50),
+                dict(id="turn", label="改變", card=True, start=50, end=80),
+                dict(id="after", label="結果", card=True, start=80, end=150),
+            ],
+        )
+        (folder / "timeline.json").write_text(
+            json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        sheet = Path(__file__).resolve().parents[1] / "references" / "worksheet.md"
+        shutil.copyfile(sheet, folder / sheet.name)
+    else:
+        for name in ("timeline.json", "B.csv", "C.csv"):
+            shutil.copyfile(CASE / name, folder / name)
     print("Edit", folder / "timeline.json")
 
 
@@ -30,12 +51,21 @@ def media(base, name):
     return p
 
 
-def validate(plan, project):
+def validate(plan, project, override_audio=False):
     fps, sr, n = [plan[k] for k in ("fps", "sample_rate", "frames")]
     need(
         all(type(x) == int and x > 0 for x in (fps, sr, n)) and sr == 48000 and sr % fps == 0,
         "Use 48 kHz and a frame rate that divides it",
     )
+    if not override_audio and "audio" in plan and plan["audio"] is not None:
+        audio = plan["audio"]
+        if isinstance(audio, str):
+            media(project, audio)
+        else:
+            need(isinstance(audio, dict) and {"B", "C"} <= audio.keys(), "Use null, a path, or B/C audio")
+            for tag in "BC":
+                need(isinstance(audio[tag], str), "Audio paths must be strings")
+                media(project, audio[tag])
     cursor = 0
     ids = set()
     for s in plan["shots"]:
@@ -47,7 +77,10 @@ def validate(plan, project):
             f"Gap, overlap or zero-length shot {name} at {cursor}",
         )
         cursor = s["end"]
-        if "file" in s:
+        if "card" in s:
+            need(s["card"] is True and "file" not in s and "art" not in s, f"{name}: choose card or media")
+            need(isinstance(s.get("label"), str) and s["label"].strip(), f"{name}: empty card label")
+        elif "file" in s:
             p = media(project, s["file"])
             need(p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".mov", ".mp4", ".mkv"), p)
             need(0 <= s.get("in_seconds", 0) < 86400, "in_seconds")
@@ -122,6 +155,34 @@ def clip(p, s, w, h, count, fps):
         proc.wait()
 
 
+def card(s, w, h, count, face):
+    # A reading and pacing aid. Do not draw replacement scenes or import a previous film's text.
+    canvas = Image.new("RGB", (w, h), "#182325")
+    pen = ImageDraw.Draw(canvas)
+    margin = w // 14
+    label = s["label"].strip()
+    if not face and not label.isascii():
+        label = s["id"].replace("_", " ")
+    for size in range(h // 7, max(7, h // 25) - 1, -1):
+        style = get_font(face, size)
+        left, top, right, bottom = pen.multiline_textbbox((0, 0), label, font=style, align="center")
+        if right - left <= w - 2 * margin and bottom - top <= h // 2:
+            break
+    else:
+        raise ValueError(f"{s['id']}: shorten the card label or insert a line break")
+    center = ((w - right - left) // 2, (h - bottom - top) // 2)
+    pen.multiline_text(center, label, "#faf3e4", font=style, align="center")
+    cue = f"{s['start']:04d}  /  {s['end']:04d}     +{count} F"
+    pen.text((margin, h // 8), cue, "#9fbbb6", font=get_font(None, h // 18), anchor="lm")
+    y = h - h // 8
+    size = max(2, h // 140)
+    pen.line((margin, y, w - margin, y), "#38504d", width=size)
+    for i in range(1, count + 1):
+        mark = margin + (w - 2 * margin) * i // count
+        pen.line((margin, y, mark, y), "#e2bc80", width=size)
+        yield canvas.tobytes()
+
+
 def board(s, w, count, plan, face):
     art = s.get("art", s["id"])
     ref = MOTION[art]
@@ -183,6 +244,8 @@ def picture(project, plan, w, face, out, fps, crf):
                     if f.suffix.lower() in (".mov", ".mp4", ".mkv")
                     else still(f, s, w, h, count)
                 )
+            elif s.get("card"):
+                iterator = card(s, w, h, count, face)
             else:
                 iterator = board(s, w, count, plan, face)
             for pixels in iterator:
@@ -195,10 +258,12 @@ def picture(project, plan, w, face, out, fps, crf):
 
 def render(project, out, w, font, music, crf):
     plan = load(project / "timeline.json")
-    fps, rate, n = validate(plan, project)
+    fps, rate, n = validate(plan, project, override_audio=music is not None)
     need(320 <= w <= 3840 and w % 32 == 0, "width must be a multiple of 32 between 320 and 3840")
     if font:
         need(font.is_file(), font)
+    elif any(s.get("card") and not s["label"].isascii() for s in plan["shots"]):
+        print("未指定字型，非 ASCII 分鏡卡將顯示 id。可用 --font 指定本機中文字型。", flush=True)
     need(not project.is_relative_to(out), "Do not write over the project")
     out.mkdir(parents=True, exist_ok=False)
     hashes = {}
@@ -206,10 +271,22 @@ def render(project, out, w, font, music, crf):
         t = Path(temp)
         movie = t / "picture.mp4"
         picture(project, plan, w, str(font) if font else None, movie, fps, crf)
-        for k in ("B", "C"):
+        silent = music is None and "audio" in plan and plan["audio"] is None
+        single = music is None and isinstance(plan.get("audio"), str)
+        if silent:
+            dest = out / "silent.mp4"
+            ff("-i", movie, "-map", "0:v:0", "-c:v", "copy", "-movflags", "+faststart", dest)
+            (v,) = info(dest)["streams"]
+            need(int(v["nb_frames"]) == n and v["codec_type"] == "video", "Picture length mismatch")
+            hashes["silent"] = [digest(dest)]
+            print("silent", w, n, "frames", flush=True)
+        tracks = () if silent else ("mix",) if single else ("B", "C")
+        for k in tracks:
             wav = t / (k + ".wav")
             if music:
                 music_file(music / MUSIC[k], n, rate, fps, wav)
+            elif single:
+                music_file(media(project, plan["audio"]), n, rate, fps, wav)
             elif "audio" in plan:
                 music_file(media(project, plan["audio"][k]), n, rate, fps, wav)
             else:
@@ -247,8 +324,9 @@ def render(project, out, w, font, music, crf):
             )
             hashes[k] = [digest(dest), digest(dest, "a:0")]
             print(k, w, n, "frames", n * (rate // fps), "samples", flush=True)
-        need(hashes["B"][0] == hashes["C"][0], "Preview images differ")
-        need(hashes["B"][1] != hashes["C"][1], "Preview audio is identical")
+        if len(tracks) == 2:
+            need(hashes["B"][0] == hashes["C"][0], "Preview images differ")
+            need(hashes["B"][1] != hashes["C"][1], "Preview audio is identical")
     with (out / "edit.csv").open("x", encoding="utf-8-sig", newline="") as file:
         wr = csv.writer(file)
         wr.writerow(["id", "label", "first", "exclusive_end", "first_sample", "samples", "media"])
@@ -261,10 +339,10 @@ def render(project, out, w, font, music, crf):
                     s["end"],
                     s["start"] * (rate // fps),
                     (s["end"] - s["start"]) * (rate // fps),
-                    "local" if "file" in s else "drawing",
+                    "local" if "file" in s else "card" if s.get("card") else "drawing",
                 ]
             )
-    print("Shared picture", hashes["B"][0])
+    print("Shared picture" if len(hashes) > 1 else "Picture", next(iter(hashes.values()))[0])
 
 
 def main():
@@ -274,6 +352,8 @@ def main():
         p = sub.add_parser(k)
         if k != "render":
             p.add_argument("project", type=Path)
+            if k == "init":
+                p.add_argument("--blank", action="store_true", help="New worksheet and silent timing cards")
         else:
             p.add_argument("output", type=Path)
             p.add_argument("--project", type=Path, default=CASE)
@@ -286,7 +366,7 @@ def main():
     a = cli.parse_args()
     project = a.project.resolve()
     if a.action == "init":
-        init(project)
+        init(project, a.blank)
     elif a.action == "check":
         print("fps, Hz, frames", validate(load(project / "timeline.json"), project))
     else:

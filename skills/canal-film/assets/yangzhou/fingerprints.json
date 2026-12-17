@@ -1,0 +1,25 @@
+{
+  "files": {
+    "一水間_揚州_B_撥水_4K.mp4": "264e0f001dfb490844a84696c263036bd814a17fe23dabd51723c3328334829c",
+    "一水間_揚州_C_追月_4K.mp4": "bea762fd9f128dae0090a6573e73b7a170507eff1c1e54187c034a526c9177b6",
+    "一水間_揚州_雙音軌_4K.mkv": "642a2041c1182e0886ee03deb792b7191b30f9d114d905feada883795b21b036",
+    "原聲/B_撥水_純配樂.flac": "6cf8cedf5cc0217c469a0d6b53dd1512d005517fdaf7d6aa8c2d0177541aaf04",
+    "原聲/C_追月_純配樂.flac": "6415f97afd4d2e2be0b91b30dcf6ce092aaffd9cf5d253bc51097c062d525189"
+  },
+  "avc": "8ee57fc7983315cd033862055a0daeedb9b2913d34663b524a5aeb6b886cc9bb",
+  "hevc": "5615e1061a3d4b6c458b4023455df956c49e2a22a607baca9ebf55060a7f9985",
+  "audio": {
+    "B": {
+      "aac": "589617500d3bfad1c22eda0ce6c6266a6f921e3aa39cb3f3c4f5b71d74444f62",
+      "mix_pcm24": "04089fca9632f6f4a074d30c1aa1f7bea641de3133b57ef20aba3cdb43c8d500",
+      "score_pcm24": "dee5933bb38a4fbed860ec98507b483477936fc5868eb0987baf257eee5ae003",
+      "music_float": "c44a2dac389672de3e8848363d1cc24ebf10eeaf3afd5049ae245622a70532e1"
+    },
+    "C": {
+      "aac": "3945990962072cadcdcbe23330b2925989a440040bbb346c62b296928c7b99c8",
+      "mix_pcm24": "606015dcf0d4108591af905a2ecced3aeccb39f57428efd41f291c3d33ea5795",
+      "score_pcm24": "9145199aa9bc3b2c3af60b31128fc5ca6ebc0533bfc88aa79a2398be4a06c211",
+      "music_float": "bdcf0bc3bab3f29b9a68547bb006032cfa180fba273e1c10408c8befff1dcb0b"
+    }
+  }
+}

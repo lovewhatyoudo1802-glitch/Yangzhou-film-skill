@@ -1,0 +1,4 @@
+interface:
+  display_name: "一水間 · 城市短片製作"
+  short_description: "以版心與運河串起鏡頭，編排雙配樂，從審片到 4K 交付與驗證"
+  default_prompt: "請用 $canal-film 規劃一支城市短片，以單一意象連接畫面，先做兩版配樂共用畫面的審片。"

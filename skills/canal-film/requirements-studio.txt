@@ -1,0 +1,10 @@
+-r requirements.txt
+scipy==1.18.1
+soundfile==0.14.0
+soxr==1.2.0
+pyloudnorm==0.2.0
+pyarrow==26.0.1
+fonttools==4.69.1
+opencv-python-headless==5.1.0.95
+moderngl==5.13.0
+glcontext==3.2.0

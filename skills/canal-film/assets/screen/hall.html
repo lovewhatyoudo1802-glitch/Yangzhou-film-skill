@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="揚州・一水間。從古書的版心到運河，從一紙窗花走進五亭橋。兩首配樂，六個段落，三十五幅圖錄。">
+<title>一水間　｜　揚州・廣陵</title>
+<style>@STYLE</style>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 2.65L21 12 5 21.35Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M7 3v18M17 3v18" stroke-width="3.4"/></symbol>
+<symbol id="replay" viewBox="0 0 24 24"><path d="M3 9a9 9 0 1 1 .9 8M3 3v6h6" stroke-width="1.85"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6M16 15l6-6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" stroke-width="1.8"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M3 9h6V3M15 3v6h6M21 15h-6v6M9 21v-6H3" stroke-width="1.8"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M2 5q5-2 10 .8Q17 3 22 5v14q-5-2-10 .8Q7 17 2 19zM12 6v13"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M3 4h8v6H3zM14 4h7v6h-7zM3 14h8v6H3zM14 14h7v6h-7z"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke-width="1.7"/></symbol>
+<symbol id="chain" viewBox="0 0 24 24"><path d="M3 7h15a4 4 0 0 1 0 8h-3M21 17H6a4 4 0 0 1 0-8h3M15 3l4 4-4 4M9 13l-4 4 4 4"/></symbol>
+<symbol id="listen" viewBox="0 0 24 24"><path d="M3 15v-3a9 9 0 0 1 18 0v3M3 14q0-1 1-1h3v7H5q-2 0-2-2zm18 0q0-1-1-1h-3v7h2q2 0 2-2z"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5h13v13"/></symbol>
+</svg>
+<main id="hall">
+<header class="bar">
+  <div class="identity"><h1>一水間</h1><span class="seal">揚<br>州</span><span class="sub">廣陵小影</span></div>
+  <nav><button id="galleryOpen"><svg><use href="#grid"/></svg>片中圖錄</button>
+  <button id="notesOpen"><svg><use href="#book"/></svg>片記<span class="wide">與原聲</span></button></nav>
+</header>
+<section id="screen" aria-label="一水間 4K 放映">
+  <video id="filmB" src="@BFILE" playsinline preload="metadata" aria-label="B 撥水"></video>
+  <video id="filmC" src="@CFILE" playsinline preload="metadata" aria-label="C 追月"></video>
+  <div id="glass" aria-hidden="true"></div>
+  <button id="curtain" aria-label="播放一水間"><img src="@COVER" alt="" decoding="sync" fetchpriority="high">
+    <span class="enter"><i><svg><use href="#play"/></svg></i><b>放映</b><span class="duration">40.80 秒</span></span>
+  </button>
+  <div id="preselect" role="group" aria-label="選擇開場配樂">
+    <button class="voice" data-track="0" aria-pressed="true" title="古箏・簫音　B"><span>B</span>撥水</button>
+    <button class="voice" data-track="1" aria-pressed="false" title="長笛・短弓　C"><span>C</span>追月</button>
+  </div>
+  <div id="fault" role="alert" hidden>播放器暫時無法讀取影片。<a class="direct" href="@BFILE">單獨開啟 MP4 ↗</a></div>
+  <output id="hint" aria-live="polite"></output>
+  <div id="control">
+    <div id="track">
+      <div class="line"><div id="played"></div><div id="ticks"></div><i id="bead"></i></div>
+      <input type="range" id="scrub" aria-label="影片進度" min="0" max="1020" step="1" value="0">
+      <span id="preview"></span>
+    </div>
+    <div class="transport">
+      <button class="icon" id="go" title="播放或暫停　空白鍵" aria-label="播放"><svg><use href="#play"/></svg></button>
+      <span class="numbers"><span id="clock">00:00.00</span><span class="fixed"> / 00:40.80</span></span>
+      <div class="soundtrack" role="group" aria-label="配樂">
+        <button class="voice" data-track="0" aria-pressed="true" title="古箏・簫音　B"><span>B</span>撥水</button>
+        <button class="voice" data-track="1" aria-pressed="false" title="長笛・短弓　C"><span>C</span>追月</button>
+      </div>
+      <div id="utility">
+        <button id="rate" title="播放速度　R" aria-label="播放速度">1×</button>
+        <button class="icon" id="volume" title="靜音　M" aria-label="靜音"><svg><use href="#sound"/></svg></button>
+        <button class="icon" id="full" title="全螢幕　F" aria-label="全螢幕"><svg><use href="#expand"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="caption">
+  <button id="cue" title="查閱片中圖錄　G"><strong id="place">揚州・一水間</strong><span id="context">從版心到運河，再從窗花走進瘦西湖。</span></button>
+  <button id="both" aria-pressed="false" title="從目前這一版接著播放另一首，播畢自停"><svg><use href="#chain"/></svg><span>兩曲連放</span></button>
+</div>
+<section class="scenes" aria-label="六個段落">@SCENES</section>
+<footer><span>3840 × 2160　 /　25 fps　 /　40.80 秒</span><span>按 B 或 C 原位換樂　 ·　按 F 全螢幕</span></footer>
+</main>
+<dialog id="gallery" aria-labelledby="indexTitle">
+  <header class="bar"><h2 id="indexTitle">片中圖錄<span>點選留影，停在該幀</span></h2><button class="close icon" aria-label="關閉圖錄"><svg><use href="#close"/></svg></button></header>
+  <div id="entries"></div>
+</dialog>
+<dialog id="notes" aria-labelledby="notesTitle">
+  <header class="bar"><h2 id="notesTitle">片記與原聲</h2><button class="close icon" aria-label="關閉片記"><svg><use href="#close"/></svg></button></header>
+  <article>
+    <div class="lead"><h3>京口瓜洲一水間</h3>
+      <p>《說文解字》裡，州是水中可居之地。兩行字往左右退，版心裡便有一葉船。船過處，兩道白浪又在《尚書》裡合成書頁。</p>
+      <p>橘子留在車窗下。鐵軌收成一枚針眼，紅線從繡面走到剪尖。紙上的五亭橋打開，橋洞裡透進瘦西湖的夕照。</p>
+    </div>
+    <h3>一景兩曲</h3>
+    <div class="listening">@LISTEN</div>
+    <p class="aside">正片含翻書、注茶、列車與出水聲。純配樂保存在「原聲」中，為 48 kHz、24 位元 FLAC。<a href="@DUAL" class="arch">雙音軌收藏版 ↗</a> 可用支援 MKV 的播放器切換兩首配樂。</p>
+    <details><summary>放映操作</summary>
+       <p>空白鍵播放或暫停，B、C 從當前位置換樂。開啟「兩曲連放」會在這一曲播完時接著播放另一版。點六幅留影可從該段開始。</p>
+       <p>F 全螢幕，M 靜音，R 切換原速與慢放。方向鍵前後三秒，逗號及句號逐格查看，G 開啟圖錄，Esc 關閉。</p>
+    </details>
+    <details><summary>影像、聲音與出處</summary>
+      @CREDITS
+      <p class="fine">本片僅供私人欣賞。放映與圖錄可離線使用，開啟外部出處需連網。</p>
+    </details>
+  </article>
+</dialog>
+<script>@SCRIPT</script>
+</body>
+</html>
